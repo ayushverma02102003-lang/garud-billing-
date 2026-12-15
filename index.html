@@ -2,12 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Garud Billing - Smart POS & Live Sync</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <style>
+    html, body {
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     @media print {
       body * { visibility: hidden; }
       #printArea, #printArea * { visibility: visible; }
@@ -22,34 +28,41 @@
     }
   </style>
 </head>
-<body class="bg-gray-100 text-gray-900 pb-16">
+<body class="bg-gray-100 text-gray-900 pb-24">
 
-  <!-- TOP HEADER -->
-  <header class="bg-green-700 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-20 shadow">
-    <div>
-      <h1 class="font-bold text-lg flex items-center gap-2">
-        <span>🛒</span> <span id="headerShopName">Garud Billing</span>
-      </h1>
-      <p id="syncStatus" class="text-[11px] text-yellow-200 font-bold">⏳ Connecting Live Sync...</p>
+  <!-- TOP HEADER (MOBILE STABLE) -->
+  <header class="bg-green-700 text-white px-3 py-2.5 sticky top-0 z-20 shadow space-y-2">
+    <div class="flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <h1 class="font-bold text-base sm:text-lg flex items-center gap-1.5 truncate">
+          <span>🛒</span> <span id="headerShopName" class="truncate">Garud Billing</span>
+        </h1>
+        <p id="syncStatus" class="text-[11px] text-yellow-200 font-bold truncate">⏳ Connecting Live Sync...</p>
+      </div>
+      <button onclick="openHelpBot()" class="bg-white/15 hover:bg-white/25 text-white text-xs px-2.5 py-1.5 rounded-lg font-bold shrink-0">
+        💬 Help
+      </button>
     </div>
-    <div class="flex gap-1.5 text-xs sm:text-sm">
-      <button onclick="showPage('bill')" class="bg-green-900 px-3 py-1.5 rounded-lg font-bold">Bill</button>
-      <button onclick="showPage('items')" class="bg-green-600 hover:bg-green-800 px-3 py-1.5 rounded-lg font-bold">Saman & QR</button>
-      <button onclick="showPage('hisab')" class="bg-green-600 hover:bg-green-800 px-3 py-1.5 rounded-lg font-bold">Hisab</button>
-      <button onclick="showPage('sync')" class="bg-amber-500 hover:bg-amber-600 text-gray-950 px-3 py-1.5 rounded-lg font-extrabold">☁️ Multi-Device</button>
-    </div>
+
+    <!-- Mobile-friendly Navigation Tabs -->
+    <nav class="grid grid-cols-4 gap-1.5 text-xs">
+      <button id="nav-bill" onclick="showPage('bill')" class="bg-green-950 py-2 rounded-lg font-bold text-center">Bill</button>
+      <button id="nav-items" onclick="showPage('items')" class="bg-green-600 hover:bg-green-800 py-2 rounded-lg font-bold text-center">Saman & Stock</button>
+      <button id="nav-hisab" onclick="showPage('hisab')" class="bg-green-600 hover:bg-green-800 py-2 rounded-lg font-bold text-center">Hisab</button>
+      <button id="nav-sync" onclick="showPage('sync')" class="bg-amber-500 hover:bg-amber-600 text-gray-950 py-2 rounded-lg font-extrabold text-center">☁️ Sync</button>
+    </nav>
   </header>
 
   <!-- ==================== 1. BILLING PAGE ==================== -->
-  <main id="page-bill" class="max-w-5xl mx-auto p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+  <main id="page-bill" class="max-w-5xl mx-auto p-3 sm:p-4 grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
 
     <!-- Left: Search, Scanner & Quick Items -->
-    <div class="bg-white p-4 rounded-xl shadow space-y-3">
+    <div class="bg-white p-3.5 sm:p-4 rounded-xl shadow space-y-3">
       <div class="flex gap-2">
         <input id="searchBox" type="text" oninput="renderItemButtons()"
                placeholder="Saman ka naam likhein..."
-               class="flex-1 border-2 border-gray-300 rounded-lg px-3 py-2 text-base focus:border-green-600 outline-none" />
-        <button onclick="toggleScanner()" class="bg-gray-900 hover:bg-black text-white px-4 py-2 rounded-lg font-bold text-sm shrink-0">
+               class="flex-1 min-w-0 border-2 border-gray-300 rounded-lg px-3 py-2 text-sm sm:text-base focus:border-green-600 outline-none" />
+        <button onclick="toggleScanner()" class="bg-gray-900 active:scale-95 text-white px-3.5 py-2 rounded-lg font-bold text-xs sm:text-sm shrink-0">
           📷 Scan QR
         </button>
       </div>
@@ -57,38 +70,38 @@
       <!-- Camera Scanner Box -->
       <div id="scannerBox" class="hidden border-2 border-green-600 rounded-xl overflow-hidden bg-black">
         <div id="qrReader" class="w-full"></div>
-        <button onclick="toggleScanner()" class="w-full bg-red-600 text-white py-2 text-xs font-bold">Camera Band Karein</button>
+        <button onclick="toggleScanner()" class="w-full bg-red-600 text-white py-2.5 text-xs font-bold">Camera Band Karein</button>
       </div>
 
-      <div id="itemButtons" class="grid grid-cols-2 gap-2.5 max-h-[60vh] overflow-y-auto"></div>
+      <div id="itemButtons" class="grid grid-cols-2 gap-2 max-h-[48vh] sm:max-h-[60vh] overflow-y-auto pr-0.5"></div>
     </div>
 
     <!-- Right: Current Bill -->
-    <div class="bg-white p-4 rounded-xl shadow flex flex-col justify-between space-y-4">
+    <div class="bg-white p-3.5 sm:p-4 rounded-xl shadow flex flex-col justify-between space-y-3">
       <div>
-        <div class="flex justify-between items-center border-b pb-2 mb-3">
-          <h2 class="font-bold text-lg">Grahak Ka Bill</h2>
-          <button onclick="clearBill()" class="text-sm text-red-600 font-semibold">Sab Hatayein</button>
+        <div class="flex justify-between items-center border-b pb-2 mb-2.5">
+          <h2 class="font-bold text-base sm:text-lg">Grahak Ka Bill</h2>
+          <button onclick="clearBill()" class="text-xs sm:text-sm text-red-600 font-bold px-2 py-1 rounded bg-red-50">Sab Hatayein</button>
         </div>
 
-        <div id="billList" class="space-y-2 max-h-64 overflow-y-auto">
-          <p class="text-gray-400 text-center py-6">Saman scan karein ya chunein</p>
+        <div id="billList" class="space-y-2 max-h-60 overflow-y-auto">
+          <p class="text-gray-400 text-center py-6 text-sm">Saman scan karein ya chunein</p>
         </div>
       </div>
 
       <div class="border-t pt-3 space-y-2.5">
-        <div class="flex justify-between text-base">
+        <div class="flex justify-between text-sm sm:text-base">
           <span>Kul Saman (Subtotal):</span>
           <span id="subTotal" class="font-bold">₹0</span>
         </div>
 
         <!-- DISCOUNT SECTION -->
-        <div class="bg-yellow-50 p-2.5 rounded-lg border border-yellow-300 space-y-2">
+        <div class="bg-yellow-50 p-2.5 rounded-lg border border-yellow-300 space-y-1.5">
           <div class="flex justify-between items-center gap-2">
-            <span class="font-semibold text-sm">🏷️ Discount (Chhoot):</span>
+            <span class="font-semibold text-xs sm:text-sm">🏷️ Discount (Chhoot):</span>
             <div class="flex items-center gap-1">
               <input id="discountInput" type="number" min="0" step="any" oninput="calcTotal()" placeholder="0"
-                     class="w-20 border rounded px-2 py-1 text-right font-bold bg-white" />
+                     class="w-20 border rounded px-2 py-1 text-right font-bold bg-white text-sm" />
               <select id="discountType" onchange="calcTotal()" class="border rounded px-2 py-1 font-bold bg-white text-sm">
                 <option value="rs">₹</option>
                 <option value="pct">%</option>
@@ -101,62 +114,65 @@
           </div>
         </div>
 
-        <div class="flex justify-between text-xl font-extrabold text-green-700">
+        <div class="flex justify-between text-lg sm:text-xl font-extrabold text-green-700">
           <span>Dene Wale Paise:</span>
           <span id="netTotal">₹0</span>
         </div>
 
         <div class="grid grid-cols-3 gap-2 pt-1">
-          <button onclick="saveBill('Cash')" class="bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-bold">💵 Cash</button>
-          <button onclick="openPayQR()" class="bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-bold">📱 Pay QR</button>
-          <button onclick="saveUdhaar()" class="bg-amber-600 hover:bg-amber-700 text-white py-3 rounded-lg font-bold">📒 Udhaar</button>
+          <button onclick="saveBill('Cash')" class="bg-green-600 active:scale-95 text-white py-3 rounded-lg font-bold text-sm">💵 Cash</button>
+          <button onclick="openPayQR()" class="bg-blue-600 active:scale-95 text-white py-3 rounded-lg font-bold text-sm">📱 Pay QR</button>
+          <button onclick="saveUdhaar()" class="bg-amber-600 active:scale-95 text-white py-3 rounded-lg font-bold text-sm">📒 Udhaar</button>
         </div>
       </div>
     </div>
   </main>
 
-  <!-- ==================== 2. SAMAN & QR STICKER PAGE ==================== -->
-  <section id="page-items" class="hidden max-w-4xl mx-auto p-4 space-y-4">
+  <!-- ==================== 2. SAMAN, STOCK & QR STICKER PAGE ==================== -->
+  <section id="page-items" class="hidden max-w-4xl mx-auto p-3 sm:p-4 space-y-4">
     <div class="bg-white p-4 rounded-xl shadow space-y-3">
-      <h2 class="font-bold text-lg">Naya Saman Jodein</h2>
-      <form onsubmit="addItem(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-        <input id="newName" required placeholder="Naam (jaise Face Wash)" class="border rounded-lg p-2.5" />
-        <select id="newType" class="border rounded-lg p-2.5">
+      <h2 class="font-bold text-base sm:text-lg">Naya Saman & Stock Jodein</h2>
+      <form onsubmit="addItem(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+        <input id="newName" required placeholder="Naam (jaise Face Wash)" class="border rounded-lg p-2.5 text-sm sm:col-span-2" />
+        <select id="newType" class="border rounded-lg p-2.5 text-sm">
           <option value="pack">Pack (Nag)</option>
           <option value="loose">Khula (Kg)</option>
         </select>
-        <input id="newRate" type="number" step="any" required placeholder="Rate ₹" class="border rounded-lg p-2.5" />
-        <button class="bg-green-600 text-white rounded-lg font-bold p-2.5">+ Jodein</button>
+        <input id="newRate" type="number" step="any" required placeholder="Rate ₹" class="border rounded-lg p-2.5 text-sm" />
+        <input id="newStock" type="number" step="any" min="0" required placeholder="Stock (Qty/Kg)" class="border rounded-lg p-2.5 text-sm" />
+        <button class="bg-green-600 text-white rounded-lg font-bold p-2.5 text-sm sm:col-span-5">+ Saman Jodein</button>
       </form>
     </div>
 
     <div class="bg-white p-4 rounded-xl shadow">
-      <h3 class="font-bold mb-1">Saman Ki List & QR Stickers</h3>
-      <p class="text-xs text-gray-500 mb-3">Kisi bhi device se scan karein—naam aur rate QR me hi save rehta hai.</p>
+      <div class="mb-3">
+        <h3 class="font-bold text-base">Saman Ki List, Stock & QR</h3>
+        <p class="text-xs text-gray-500">Stock 0 hone par "Out of Stock" dikhega. "+/-" se stock kabhi bhi update karein.</p>
+      </div>
       <div id="allItemsList" class="divide-y text-sm"></div>
     </div>
   </section>
 
   <!-- ==================== 3. HISAB PAGE ==================== -->
-  <section id="page-hisab" class="hidden max-w-4xl mx-auto p-4 space-y-4">
-    <div class="grid grid-cols-3 gap-3 text-center">
+  <section id="page-hisab" class="hidden max-w-4xl mx-auto p-3 sm:p-4 space-y-4">
+    <div class="grid grid-cols-3 gap-2 sm:gap-3 text-center">
       <div class="bg-white p-3 rounded-xl shadow">
-        <p class="text-xs text-gray-500">Kul Bikri</p>
-        <p id="totalSale" class="text-xl font-extrabold text-green-700">₹0</p>
+        <p class="text-[11px] sm:text-xs text-gray-500">Kul Bikri</p>
+        <p id="totalSale" class="text-lg sm:text-xl font-extrabold text-green-700">₹0</p>
       </div>
       <div class="bg-white p-3 rounded-xl shadow">
-        <p class="text-xs text-gray-500">Baki Udhaar</p>
-        <p id="totalUdhaar" class="text-xl font-extrabold text-amber-600">₹0</p>
+        <p class="text-[11px] sm:text-xs text-gray-500">Baki Udhaar</p>
+        <p id="totalUdhaar" class="text-lg sm:text-xl font-extrabold text-amber-600">₹0</p>
       </div>
       <div class="bg-white p-3 rounded-xl shadow">
-        <p class="text-xs text-gray-500">Kul Bill</p>
-        <p id="totalBillsCount" class="text-xl font-extrabold text-blue-600">0</p>
+        <p class="text-[11px] sm:text-xs text-gray-500">Kul Bill</p>
+        <p id="totalBillsCount" class="text-lg sm:text-xl font-extrabold text-blue-600">0</p>
       </div>
     </div>
 
     <div class="bg-white p-4 rounded-xl shadow space-y-2">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold">Bane Huye Bills (Live Synced)</h3>
+        <h3 class="font-bold text-sm sm:text-base">Bane Huye Bills (Live Synced)</h3>
         <button onclick="syncFromCloud()" class="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded font-bold">🔄 Refresh</button>
       </div>
       <div id="billsHistory" class="space-y-2 text-sm"></div>
@@ -164,10 +180,10 @@
   </section>
 
   <!-- ==================== 4. MULTI-DEVICE SYNC SETTINGS PAGE ==================== -->
-  <section id="page-sync" class="hidden max-w-2xl mx-auto p-4 space-y-4">
-    <div class="bg-white p-5 rounded-xl shadow space-y-4">
+  <section id="page-sync" class="hidden max-w-2xl mx-auto p-3 sm:p-4 space-y-4">
+    <div class="bg-white p-4 sm:p-5 rounded-xl shadow space-y-4">
       <div>
-        <h2 class="font-bold text-lg">☁️ Laptop + Phone Live Sync Setup</h2>
+        <h2 class="font-bold text-base sm:text-lg">☁️ Laptop + Phone Live Sync Setup</h2>
         <p class="text-xs text-gray-500 mt-1">
           Sabhi devices par ek hi Room Code dalne se data live sync hota hai. Direct link share karke bhi auto-connect kar sakte hain.
         </p>
@@ -189,7 +205,7 @@
         </div>
         <div>
           <label class="font-bold text-gray-700 block mb-1">Shop Room Code</label>
-          <input id="cfgShopCode" type="text" placeholder="008" class="w-full border-lg border p-2.5" />
+          <input id="cfgShopCode" type="text" placeholder="008" class="w-full border rounded-lg p-2.5" />
         </div>
 
         <button onclick="saveCloudConfig()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg">
@@ -204,6 +220,58 @@
       </div>
     </div>
   </section>
+
+  <!-- ==================== GARUD HELP & CONTACT CHATBOT ==================== -->
+  <button onclick="openHelpBot()"
+          class="no-print fixed bottom-4 right-4 z-30 bg-gray-950 hover:bg-black text-white px-4 py-3 rounded-full shadow-xl flex items-center gap-2 text-xs sm:text-sm font-bold border border-amber-400">
+    <span>🦅</span> <span>Garud Help</span>
+  </button>
+
+  <div id="helpBotModal" class="no-print fixed inset-0 bg-black/50 hidden items-end sm:items-center justify-center p-0 sm:p-4 z-40">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <!-- Bot Header -->
+      <div class="bg-gray-950 text-white px-4 py-3 flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🦅</span>
+          <div>
+            <h3 class="font-bold text-sm">Garud Billing Assistant</h3>
+            <p class="text-[11px] text-amber-300">Help, Setup & Direct Support • 9301899629</p>
+          </div>
+        </div>
+        <button onclick="closeModal('helpBotModal')" class="text-gray-300 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <!-- Chat Messages -->
+      <div id="botMessages" class="p-3.5 space-y-2.5 overflow-y-auto flex-1 bg-gray-50 text-xs sm:text-sm"></div>
+
+      <!-- Quick FAQ Chips -->
+      <div class="px-3 py-2 bg-white border-t flex gap-1.5 overflow-x-auto no-scrollbar text-xs">
+        <button onclick="askBot('sync')" class="bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-full font-semibold shrink-0">🔄 Phone Sync</button>
+        <button onclick="askBot('stock')" class="bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-full font-semibold shrink-0">📦 Stock & Out of Stock</button>
+        <button onclick="askBot('discount')" class="bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-full font-semibold shrink-0">🏷️ Discount</button>
+        <button onclick="askBot('contact')" class="bg-amber-100 text-amber-900 px-2.5 py-1.5 rounded-full font-bold shrink-0">📞 Garud Contact</button>
+      </div>
+
+      <!-- Custom Question Input + Direct Contact -->
+      <div class="p-3 bg-white border-t space-y-2">
+        <form onsubmit="sendBotInput(event)" class="flex gap-1.5">
+          <input id="botUserInput" type="text" placeholder="Apna sawal likhein (jaise: sync, stock, print...)"
+                 class="flex-1 border rounded-lg px-3 py-2 text-xs sm:text-sm outline-none focus:border-green-600" />
+          <button class="bg-green-600 text-white px-3.5 py-2 rounded-lg font-bold text-xs sm:text-sm">Send</button>
+        </form>
+        <div class="grid grid-cols-2 gap-2">
+          <a id="garudWaBtn" href="https://wa.me/919301899629?text=Namaste%20Garud%20Billing%20Team%2C%20mujhe%20POS%20setup%2Fhelp%20chahiye." target="_blank"
+             class="bg-green-600 hover:bg-green-700 text-white text-center py-2 rounded-lg font-bold text-xs">
+            💬 WhatsApp Garud
+          </a>
+          <a id="garudCallBtn" href="tel:+919301899629"
+             class="bg-gray-900 hover:bg-black text-white text-center py-2 rounded-lg font-bold text-xs">
+            📞 Call 9301899629
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== SAMAN QR STICKER POPUP ==================== -->
   <div id="stickerModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-30">
@@ -269,6 +337,13 @@
   <div id="printArea" class="hidden font-mono text-xs p-2"></div>
 
   <script>
+    // --- GARUD SUPPORT CONTACT DETAILS ---
+    const GARUD_SUPPORT = {
+      brand: "Garud Billing Support",
+      whatsapp: "919301899629",
+      phone: "+91 9301899629"
+    };
+
     // --- DEFAULT CLOUD CONFIG (PRE-CONNECTED) ---
     const DEFAULT_DB_URL = "https://garud-billing-sync-default-rtdb.firebaseio.com";
     const DEFAULT_ROOM = "008";
@@ -291,12 +366,14 @@
     localStorage.setItem("pos_cloud_cfg", JSON.stringify(config));
 
     let items = JSON.parse(localStorage.getItem("simple_items")) || [
-      { id: 101, name: "Face Wash", type: "pack", rate: 120 },
-      { id: 102, name: "Toor Dal", type: "loose", rate: 140 },
-      { id: 103, name: "Atta (5kg)", type: "pack", rate: 240 },
-      { id: 104, name: "Chawal", type: "loose", rate: 90 },
-      { id: 105, name: "Shakkar", type: "loose", rate: 45 }
+      { id: 101, name: "Face Wash", type: "pack", rate: 120, stock: 15 },
+      { id: 102, name: "Toor Dal", type: "loose", rate: 140, stock: 25 },
+      { id: 103, name: "Atta (5kg)", type: "pack", rate: 240, stock: 8 },
+      { id: 104, name: "Chawal", type: "loose", rate: 90, stock: 40 },
+      { id: 105, name: "Shakkar", type: "loose", rate: 45, stock: 0 }
     ];
+
+    items = items.map(it => ({ ...it, stock: typeof it.stock === "number" ? it.stock : 10 }));
 
     let bills = JSON.parse(localStorage.getItem("simple_bills")) || [];
     let cart = [];
@@ -339,7 +416,9 @@
         if (!res.ok) throw new Error("Network error");
         const data = await res.json();
         if (data) {
-          if (Array.isArray(data.items)) items = data.items;
+          if (Array.isArray(data.items)) {
+            items = data.items.map(it => ({ ...it, stock: typeof it.stock === "number" ? it.stock : 10 }));
+          }
           if (Array.isArray(data.bills)) bills = data.bills;
           localStorage.setItem("simple_items", JSON.stringify(items));
           localStorage.setItem("simple_bills", JSON.stringify(bills));
@@ -357,10 +436,10 @@
       const el = document.getElementById("syncStatus");
       if (online) {
         el.innerText = `🟢 Live Sync ON (${config.shopCode})`;
-        el.className = "text-[11px] text-yellow-200 font-bold";
+        el.className = "text-[11px] text-yellow-200 font-bold truncate";
       } else {
         el.innerText = "🔴 Sync Error (Internet check karein)";
-        el.className = "text-[11px] text-red-200 font-bold";
+        el.className = "text-[11px] text-red-200 font-bold truncate";
       }
     }
 
@@ -391,12 +470,20 @@
       const inp = document.getElementById("shareSyncLink");
       inp.select();
       navigator.clipboard?.writeText(inp.value);
-      alert("Direct Link Copy Ho Gaya! Ab kisi bhi phone par bhej kar open karein.");
+      alert("Direct Link Copy Ho Gaya!");
     }
 
     function showPage(p) {
       if (isScanning) stopScanner();
-      ["bill", "items", "hisab", "sync"].forEach(id => document.getElementById("page-" + id).classList.add("hidden"));
+      ["bill", "items", "hisab", "sync"].forEach(id => {
+        document.getElementById("page-" + id).classList.add("hidden");
+        const navBtn = document.getElementById("nav-" + id);
+        if (navBtn && id !== "sync") {
+          navBtn.className = id === p
+            ? "bg-green-950 py-2 rounded-lg font-bold text-center"
+            : "bg-green-600 hover:bg-green-800 py-2 rounded-lg font-bold text-center";
+        }
+      });
       document.getElementById("page-" + p).classList.remove("hidden");
       if (p === "items") renderAllItems();
       if (p === "hisab") { syncFromCloud(); renderHisab(); }
@@ -418,7 +505,7 @@
         scanner = new Html5Qrcode("qrReader");
         scanner.start(
           { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 220, height: 220 } },
+          { fps: 10, qrbox: { width: 210, height: 210 } },
           (qrText) => {
             handleScannedQR(qrText);
             stopScanner();
@@ -449,11 +536,13 @@
         const [, idStr, gramsStr, encName, rateStr] = parts;
         const grams = parseFloat(gramsStr);
         const found = items.find(x => String(x.id) === String(idStr));
+        if (found && (found.stock || 0) <= 0) return alert(`"${found.name}" abhi Out of Stock hai!`);
         const rate = found ? parseFloat(found.rate) : parseFloat(rateStr);
         const name = found ? found.name : (encName ? decodeURIComponent(encName) : "Khula Saman");
 
         if (grams > 0 && rate > 0) {
           const kg = +(grams / 1000).toFixed(3);
+          if (found && kg > (found.stock || 0)) return alert(`Stock me sirf ${found.stock} kg hi bacha hai!`);
           const amt = +(kg * rate).toFixed(2);
           cart.push({
             id: found ? found.id : (idStr || Date.now()),
@@ -470,6 +559,7 @@
       if (parts[0] === "ITEM") {
         const [, idStr, encName, rateStr] = parts;
         const found = items.find(x => String(x.id) === String(idStr));
+        if (found && (found.stock || 0) <= 0) return alert(`"${found.name}" abhi Out of Stock hai!`);
         const rate = found ? parseFloat(found.rate) : parseFloat(rateStr);
         const name = found ? found.name : (encName ? decodeURIComponent(encName) : "Pack Saman");
         const prodId = found ? found.id : (idStr || Date.now());
@@ -477,6 +567,7 @@
         if (rate > 0) {
           const existing = cart.find(c => String(c.id) === String(prodId) && c.unit === "nag");
           if (existing) {
+            if (found && existing.qty + 1 > (found.stock || 0)) return alert(`Sirf ${found.stock} stock me bacha hai!`);
             existing.qty += 1;
             existing.amt = +(existing.amt + rate).toFixed(2);
           } else {
@@ -552,31 +643,47 @@
       window.print();
     }
 
-    // --- 3. BILLING, DISCOUNT & ITEMS ---
+    // --- 3. BILLING, STOCK, DISCOUNT & ITEMS ---
     function renderItemButtons() {
       const q = document.getElementById("searchBox").value.toLowerCase().trim();
       const filtered = items.filter(i => i.name.toLowerCase().includes(q));
-      document.getElementById("itemButtons").innerHTML = filtered.map(i => `
-        <button onclick="tapItem(${i.id})" class="p-3 border rounded-xl text-left hover:bg-green-50 hover:border-green-600">
-          <p class="font-bold text-sm truncate">${i.name}</p>
-          <p class="text-green-700 font-extrabold text-sm">₹${i.rate} ${i.type === "loose" ? "/kg" : ""}</p>
-          <p class="text-[11px] text-gray-400">${i.type === "loose" ? "Khula saman" : "Pack saman"}</p>
-        </button>
-      `).join("");
+      document.getElementById("itemButtons").innerHTML = filtered.map(i => {
+        const outOfStock = (i.stock || 0) <= 0;
+        const unitLabel = i.type === "loose" ? "kg" : "nag";
+        return `
+          <button onclick="tapItem(${i.id})"
+                  class="p-2.5 sm:p-3 border rounded-xl text-left transition active:scale-95 ${outOfStock ? "bg-red-50/70 border-red-200 opacity-75" : "hover:bg-green-50 hover:border-green-600"}">
+            <p class="font-bold text-xs sm:text-sm truncate">${i.name}</p>
+            <p class="text-green-700 font-extrabold text-xs sm:text-sm mt-0.5">₹${i.rate} ${i.type === "loose" ? "/kg" : ""}</p>
+            <span class="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded ${outOfStock ? "bg-red-100 text-red-700" : "bg-green-100 text-green-800"}">
+              ${outOfStock ? "❌ Out of Stock" : `✅ Stock: ${i.stock} ${unitLabel}`}
+            </span>
+          </button>
+        `;
+      }).join("");
     }
 
     function tapItem(id) {
       const item = items.find(x => String(x.id) === String(id));
       if (!item) return;
+      if ((item.stock || 0) <= 0) {
+        alert(`"${item.name}" abhi Out of Stock hai! Saman & Stock tab se stock badhayein.`);
+        return;
+      }
       if (item.type === "loose") {
         pickedLoose = item;
-        document.getElementById("looseTitle").innerText = `${item.name} (₹${item.rate}/kg)`;
+        document.getElementById("looseTitle").innerText = `${item.name} (₹${item.rate}/kg • Stock: ${item.stock}kg)`;
         document.getElementById("looseVal").value = "";
         setMode("gram");
         document.getElementById("looseBox").classList.remove("hidden");
         document.getElementById("looseBox").classList.add("flex");
       } else {
         const found = cart.find(c => String(c.id) === String(item.id) && c.unit === "nag");
+        const currentQty = found ? found.qty : 0;
+        if (currentQty + 1 > item.stock) {
+          alert(`Stock me sirf ${item.stock} nag hi bache hain!`);
+          return;
+        }
         if (found) {
           found.qty += 1;
           found.amt = +(found.amt + item.rate).toFixed(2);
@@ -612,6 +719,10 @@
     function addLooseToBill() {
       const { kg, rs } = getLooseValues();
       if (rs <= 0) return;
+      if (kg > (pickedLoose.stock || 0)) {
+        alert(`Stock me sirf ${pickedLoose.stock} kg hi bacha hai!`);
+        return;
+      }
       cart.push({ id: pickedLoose.id, name: pickedLoose.name, qty: kg, unit: "kg", amt: rs });
       closeModal("looseBox");
       renderBill();
@@ -620,19 +731,19 @@
     function renderBill() {
       const box = document.getElementById("billList");
       if (!cart.length) {
-        box.innerHTML = `<p class="text-gray-400 text-center py-6">Saman scan karein ya chunein</p>`;
+        box.innerHTML = `<p class="text-gray-400 text-center py-6 text-sm">Saman scan karein ya chunein</p>`;
         calcTotal();
         return;
       }
       box.innerHTML = cart.map((c, idx) => `
         <div class="flex justify-between items-center bg-gray-50 p-2.5 rounded-lg border">
-          <div>
-            <p class="font-bold text-sm">${c.name}</p>
-            <p class="text-xs text-gray-500">${c.qty} ${c.unit}</p>
+          <div class="min-w-0 pr-2">
+            <p class="font-bold text-xs sm:text-sm truncate">${c.name}</p>
+            <p class="text-[11px] text-gray-500">${c.qty} ${c.unit}</p>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-green-700">₹${c.amt}</span>
-            <button onclick="cart.splice(${idx},1); renderBill();" class="text-red-600 font-bold px-1">✕</button>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-bold text-green-700 text-sm">₹${c.amt}</span>
+            <button onclick="cart.splice(${idx},1); renderBill();" class="text-red-600 font-bold px-1.5 py-0.5 rounded bg-red-50">✕</button>
           </div>
         </div>
       `).join("");
@@ -686,6 +797,14 @@
     async function saveBill(modePay, customer = "Grahak") {
       if (!cart.length) return alert("Pehle saman dalein");
       const { sub, discount, net } = calcTotal();
+
+      cart.forEach(line => {
+        const prod = items.find(x => String(x.id) === String(line.id));
+        if (prod) {
+          prod.stock = Math.max(0, +(prod.stock - line.qty).toFixed(3));
+        }
+      });
+
       const bill = {
         id: Date.now().toString().slice(-4),
         date: new Date().toLocaleDateString("en-IN"),
@@ -700,6 +819,8 @@
       };
       bills.unshift(bill);
       await saveData(true);
+      renderItemButtons();
+      renderAllItems();
 
       if (confirm(`Bill ₹${bill.amt} (${modePay}) save ho gaya!\n\nOK = Print karein\nCancel = WhatsApp par bhejein`)) {
         printBill(bill);
@@ -735,11 +856,13 @@
 
     function addItem(e) {
       e.preventDefault();
+      const stockVal = parseFloat(document.getElementById("newStock").value);
       items.push({
         id: Date.now(),
         name: document.getElementById("newName").value.trim(),
         type: document.getElementById("newType").value,
-        rate: parseFloat(document.getElementById("newRate").value)
+        rate: parseFloat(document.getElementById("newRate").value),
+        stock: isNaN(stockVal) ? 0 : Math.max(0, stockVal)
       });
       saveData(true);
       renderItemButtons();
@@ -747,21 +870,40 @@
       e.target.reset();
     }
 
+    function adjustStock(id, delta) {
+      const prod = items.find(x => String(x.id) === String(id));
+      if (!prod) return;
+      const step = prod.type === "loose" ? 0.5 : 1;
+      prod.stock = Math.max(0, +((prod.stock || 0) + delta * step).toFixed(3));
+      saveData(true);
+      renderItemButtons();
+      renderAllItems();
+    }
+
     function renderAllItems() {
-      document.getElementById("allItemsList").innerHTML = items.map(i => `
-        <div class="py-2.5 flex justify-between items-center gap-2">
-          <div>
-            <p class="font-bold">${i.name}</p>
-            <p class="text-xs text-gray-500">₹${i.rate} (${i.type === "loose" ? "Khula / Kg" : "Pack / Nag"})</p>
+      document.getElementById("allItemsList").innerHTML = items.map(i => {
+        const outOfStock = (i.stock || 0) <= 0;
+        const unitLabel = i.type === "loose" ? "kg" : "nag";
+        return `
+          <div class="py-3 flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <p class="font-bold">${i.name}</p>
+              <p class="text-xs text-gray-500">₹${i.rate} (${i.type === "loose" ? "Khula / Kg" : "Pack / Nag"})</p>
+              <span class="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded ${outOfStock ? "bg-red-100 text-red-700" : "bg-green-100 text-green-800"}">
+                ${outOfStock ? "❌ Out of Stock (0)" : `✅ In Stock: ${i.stock} ${unitLabel}`}
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="adjustStock(${i.id}, -1)" class="bg-gray-200 hover:bg-gray-300 px-2.5 py-1.5 rounded-lg font-bold text-xs">−</button>
+              <button onclick="adjustStock(${i.id}, 1)" class="bg-green-100 hover:bg-green-200 text-green-800 px-2.5 py-1.5 rounded-lg font-bold text-xs">+</button>
+              <button onclick="openItemSticker(${i.id})" class="bg-gray-900 text-white text-xs px-2.5 py-1.5 rounded-lg font-bold">
+                🖨️ QR
+              </button>
+              <button onclick="deleteItem(${i.id})" class="text-red-600 text-xs font-bold px-1.5 py-1">Hatayein</button>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <button onclick="openItemSticker(${i.id})" class="bg-gray-900 text-white text-xs px-3 py-1.5 rounded-lg font-bold">
-              🖨️ QR Sticker
-            </button>
-            <button onclick="deleteItem(${i.id})" class="text-red-600 text-xs font-bold px-2 py-1">Hatayein</button>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     function deleteItem(id) {
@@ -797,6 +939,66 @@
       bills[i].mode = "Udhaar Jama";
       saveData(true);
       renderHisab();
+    }
+
+    // --- 4. GARUD HELP & CONTACT CHATBOT ---
+    function openHelpBot() {
+      const box = document.getElementById("botMessages");
+      if (!box.innerHTML.trim()) {
+        appendBotMsg("bot", `Namaste! Main <b>Garud Billing Assistant</b> hoon. Setup, Stock, QR ya Sync me koi bhi madad chahiye toh neeche option chunein ya likhein.<br/><br/>📞 <b>Garud Support:</b> ${GARUD_SUPPORT.phone}`);
+      }
+      document.getElementById("helpBotModal").classList.remove("hidden");
+      document.getElementById("helpBotModal").classList.add("flex");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendBotMsg(sender, htmlText) {
+      const box = document.getElementById("botMessages");
+      const div = document.createElement("div");
+      div.className = sender === "user"
+        ? "ml-auto max-w-[82%] bg-green-600 text-white px-3 py-2 rounded-2xl rounded-br-sm"
+        : "mr-auto max-w-[88%] bg-white border text-gray-800 px-3 py-2 rounded-2xl rounded-bl-sm shadow-sm";
+      div.innerHTML = htmlText;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function askBot(topic) {
+      if (topic === "sync") {
+        appendBotMsg("user", "Phone aur Laptop kaise sync honge?");
+        appendBotMsg("bot", `Aapka app default Room <b>${config.shopCode}</b> se connected hai. Phone me link khol kar ek baar refresh karein—jaise hi header me <b>🟢 Live Sync ON (${config.shopCode})</b> aaye, dono devices ka saman aur hisab live sync hone lagega.`);
+      } else if (topic === "stock") {
+        appendBotMsg("user", "Stock aur Out of Stock kaise kaam karta hai?");
+        appendBotMsg("bot", `<b>Saman & Stock</b> tab se aap naya stock daal sakte hain ya <b>+ / −</b> se badha/ghata sakte hain. Stock <b>0</b> hone par item <b>Out of Stock</b> dikhta hai aur bill bante hi stock apne aap minus ho jata hai.`);
+      } else if (topic === "discount") {
+        appendBotMsg("user", "Bill me discount kaise dein?");
+        appendBotMsg("bot", `Bill section ke neeche <b>🏷️ Discount (Chhoot)</b> box me amount likhein aur <b>₹</b> ya <b>%</b> chunein. Final amount, print receipt aur WhatsApp bill teeno me discount automatically jud jayega.`);
+      } else {
+        appendBotMsg("user", "Garud Contact Details");
+        appendBotMsg("bot", `<b>${GARUD_SUPPORT.brand}</b><br/>📱 WhatsApp / Call: <b>${GARUD_SUPPORT.phone}</b><br/>Neeche diye gaye button se seedha baat karein.`);
+      }
+    }
+
+    function sendBotInput(e) {
+      e.preventDefault();
+      const inp = document.getElementById("botUserInput");
+      const q = inp.value.trim();
+      if (!q) return;
+      appendBotMsg("user", q);
+      inp.value = "";
+
+      const lower = q.toLowerCase();
+      if (lower.includes("sync") || lower.includes("offline") || lower.includes("phone")) {
+        askBot("sync");
+      } else if (lower.includes("stock") || lower.includes("out")) {
+        askBot("stock");
+      } else if (lower.includes("discount") || lower.includes("chhoot")) {
+        askBot("discount");
+      } else if (lower.includes("contact") || lower.includes("call") || lower.includes("number") || lower.includes("whatsapp") || lower.includes("garud")) {
+        askBot("contact");
+      } else {
+        appendBotMsg("bot", `Aapke sawal ke liye hamari team se seedha baat karein:<br/>📞 <b>${GARUD_SUPPORT.phone}</b><br/>Neeche <b>WhatsApp Garud</b> ya <b>Call 9301899629</b> dabayein.`);
+      }
     }
 
     function closeModal(id) {
