@@ -37,7 +37,10 @@
         <h1 onclick="handleShopTitleTap()" class="font-bold text-base sm:text-lg flex items-center gap-1.5 truncate cursor-pointer select-none">
           <span>🛒</span> <span id="headerShopName" class="truncate">Garud Billing</span>
         </h1>
-        <p id="syncStatus" class="text-[11px] text-yellow-200 font-bold truncate">⏳ Connecting Live Sync...</p>
+        <div class="flex items-center gap-2 flex-wrap">
+          <p id="syncStatus" class="text-[11px] text-yellow-200 font-bold truncate">⏳ Connecting Live Sync...</p>
+          <span id="planBadge" class="hidden text-[10px] bg-black/25 text-white px-1.5 py-0.5 rounded font-semibold"></span>
+        </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="devSyncBtn" onclick="openDevSync()" class="hidden bg-amber-400 text-gray-950 text-xs px-2.5 py-1.5 rounded-lg font-extrabold">
@@ -164,7 +167,6 @@
 
   <!-- ==================== 3. HISAB PAGE ==================== -->
   <section id="page-hisab" class="hidden max-w-4xl mx-auto p-3 sm:p-4 space-y-4">
-    <!-- Filter & Export Bar -->
     <div class="bg-white p-3 rounded-xl shadow flex flex-wrap items-center justify-between gap-2">
       <div class="flex gap-1.5 text-xs font-bold">
         <button id="flt-all" onclick="setHisabFilter('all')" class="bg-green-700 text-white px-3 py-1.5 rounded-lg">All Time</button>
@@ -201,14 +203,14 @@
     </div>
   </section>
 
-  <!-- ==================== 4. DEVELOPER-ONLY SYNC SETTINGS PAGE ==================== -->
+  <!-- ==================== 4. DEVELOPER-ONLY SYNC & SUBSCRIPTION PAGE ==================== -->
   <section id="page-sync" class="hidden max-w-2xl mx-auto p-3 sm:p-4 space-y-4">
     <div class="bg-white p-4 sm:p-5 rounded-xl shadow space-y-4 border-2 border-amber-400">
       <div class="flex justify-between items-center">
         <div>
-          <h2 class="font-bold text-base sm:text-lg">🛠️ Developer Sync & Vendor Setup</h2>
+          <h2 class="font-bold text-base sm:text-lg">🛠️ Developer Sync & Subscription Setup</h2>
           <p class="text-xs text-gray-500 mt-1">
-            Ye section sirf developer ke liye hai. Har vendor ke liye alag Room Code banayein.
+            Har vendor ke liye alag Room Code aur Subscription Plan set karein.
           </p>
         </div>
         <button onclick="showPage('bill')" class="text-xs bg-gray-200 px-2.5 py-1.5 rounded font-bold">Band Karein</button>
@@ -224,17 +226,37 @@
           <input id="cfgUpiId" type="text" placeholder="dukandar@upi" class="w-full border rounded-lg p-2.5" />
         </div>
         <div>
-          <label class="font-bold text-gray-700 block mb-1">Firebase Realtime Database URL</label>
-          <input id="cfgFirebaseUrl" type="url" placeholder="https://garud-billing-sync-default-rtdb.firebaseio.com"
-                 class="w-full border rounded-lg p-2.5 font-mono text-xs" />
-        </div>
-        <div>
           <label class="font-bold text-gray-700 block mb-1">Vendor Room Code (Har vendor ka unique rakhein)</label>
           <input id="cfgShopCode" type="text" placeholder="008" class="w-full border rounded-lg p-2.5" />
         </div>
 
+        <!-- SUBSCRIPTION PLAN MANAGER -->
+        <div class="bg-amber-50 border border-amber-300 p-3 rounded-xl space-y-2">
+          <div class="flex justify-between items-center">
+            <label class="font-bold text-amber-950">📅 Subscription Plan (Auto-Expiry)</label>
+            <span id="currentExpiryLabel" class="text-xs font-bold text-green-700"></span>
+          </div>
+          <select id="cfgPlanDays" class="w-full border rounded-lg p-2.5 bg-white font-semibold">
+            <option value="keep">Current Expiry Date Same Rakhein</option>
+            <option value="7">7 Din (Free Trial)</option>
+            <option value="30">30 Din (1 Month Plan)</option>
+            <option value="180">180 Din (6 Months Plan)</option>
+            <option value="365">365 Din (1 Year Plan)</option>
+            <option value="expire_now">Abhi Lock / Expire Karein 🔒</option>
+          </select>
+          <p class="text-[11px] text-amber-800">
+            Plan select karke Save dabane par aaj se utne din baad vendor ka app apne aap lock ho jayega.
+          </p>
+        </div>
+
+        <div>
+          <label class="font-bold text-gray-700 block mb-1">Firebase Realtime Database URL</label>
+          <input id="cfgFirebaseUrl" type="url" placeholder="https://garud-billing-sync-default-rtdb.firebaseio.com"
+                 class="w-full border rounded-lg p-2.5 font-mono text-xs" />
+        </div>
+
         <button onclick="saveCloudConfig()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg">
-          Save & Connect Vendor Room ✓
+          Save & Activate Vendor Plan ✓
         </button>
 
         <div class="bg-gray-50 p-3 rounded-lg border space-y-1.5">
@@ -423,6 +445,8 @@
 
     let bills = JSON.parse(localStorage.getItem("simple_bills")) || [];
     let shopStatus = "active";
+    let planExpiryTs = Number(localStorage.getItem("pos_plan_expiry_" + config.shopCode)) || 0;
+    let planName = localStorage.getItem("pos_plan_name_" + config.shopCode) || "";
     let hisabFilter = "all";
     let cart = [];
     let pickedLoose = null;
@@ -433,18 +457,42 @@
     let titleTapCount = 0;
     let titleTapTimer = null;
 
-    // --- SAAS SUBSCRIPTION LOCK SCREEN ---
+    // --- AUTO EXPIRY & SUBSCRIPTION LOCK SYSTEM ---
+    function updatePlanBadge() {
+      const badge = document.getElementById("planBadge");
+      if (!badge) return;
+      if (planExpiryTs > 0) {
+        const daysLeft = Math.ceil((planExpiryTs - Date.now()) / (1000 * 60 * 60 * 24));
+        if (daysLeft > 0) {
+          badge.innerText = `⏳ ${daysLeft} din bache`;
+          badge.classList.remove("hidden");
+        }
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
     function enforceSubscriptionLock() {
-      if (shopStatus === "expired" && !isDevParam) {
+      updatePlanBadge();
+      const isDateExpired = planExpiryTs > 0 && Date.now() > planExpiryTs;
+      const isManualExpired = String(shopStatus).toLowerCase() === "expired";
+
+      if ((isDateExpired || isManualExpired) && !isDevParam) {
+        const expDateStr = planExpiryTs > 0 ? new Date(planExpiryTs).toLocaleDateString("en-IN") : "";
         document.body.innerHTML = `
           <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0f172a;color:#fff;font-family:sans-serif;">
-            <div style="font-size:48px;margin-bottom:10px;">🔒</div>
-            <h1 style="font-size:24px;font-weight:800;color:#fbbf24;margin-bottom:8px;">Plan Expired (${config.shopName})</h1>
-            <p style="font-size:14px;color:#cbd5e1;max-width:340px;line-height:1.5;margin-bottom:20px;">
-              Aapka <b>Garud Billing POS</b> subscription khatam ho gaya hai. Billing aur Live Sync dobara chalu karne ke liye plan renew karein.
+            <div style="font-size:52px;margin-bottom:10px;">🔒</div>
+            <h1 style="font-size:24px;font-weight:800;color:#fbbf24;margin-bottom:6px;">Plan Expired</h1>
+            <p style="font-size:15px;font-weight:700;color:#fff;margin-bottom:8px;">${config.shopName} (Room: ${config.shopCode})</p>
+            <p style="font-size:14px;color:#cbd5e1;max-width:350px;line-height:1.5;margin-bottom:20px;">
+              Aapka <b>Garud Billing POS</b> subscription ${expDateStr ? `(${expDateStr} ko) ` : ""}khatam ho gaya hai. Billing aur Live Sync dobara chalu karne ke liye plan renew karein.
             </p>
+            <div style="background:#1e293b;border:1px solid #334155;padding:12px 16px;border-radius:10px;margin-bottom:20px;font-size:12px;color:#e2e8f0;max-width:340px;">
+              <b>Plans:</b> 30 Din • 6 Months • 1 Year<br/>
+              Payment ke turant baad aapka account unlock ho jayega.
+            </div>
             <a href="https://wa.me/${GARUD_SUPPORT.whatsapp}?text=${encodeURIComponent(`Namaste Garud Support, mujhe apni shop "${config.shopName}" (Room: ${config.shopCode}) ka Billing Plan renew karwana hai.`)}"
-               style="background:#16a34a;color:#fff;padding:12px 24px;border-radius:10px;font-weight:bold;text-decoration:none;font-size:14px;">
+               style="background:#16a34a;color:#fff;padding:13px 26px;border-radius:10px;font-weight:bold;text-decoration:none;font-size:14px;">
               💬 WhatsApp Par Renew Karein
             </a>
             <p style="margin-top:16px;font-size:12px;color:#94a3b8;">Direct Call Support: ${GARUD_SUPPORT.phone}</p>
@@ -496,6 +544,9 @@
     async function saveData(pushToCloud = true) {
       localStorage.setItem("simple_items", JSON.stringify(items));
       localStorage.setItem("simple_bills", JSON.stringify(bills));
+      if (planExpiryTs > 0) {
+        localStorage.setItem("pos_plan_expiry_" + config.shopCode, String(planExpiryTs));
+      }
 
       const endpoint = getCloudEndpoint();
       if (endpoint && pushToCloud) {
@@ -506,6 +557,9 @@
             body: JSON.stringify({
               shopName: config.shopName,
               status: shopStatus,
+              planName,
+              expiryTs: planExpiryTs,
+              expiryDate: planExpiryTs > 0 ? new Date(planExpiryTs).toLocaleDateString("en-IN") : "",
               items,
               bills,
               updatedAt: Date.now()
@@ -525,10 +579,17 @@
         if (!res.ok) throw new Error("Network error");
         const data = await res.json();
         if (data) {
-          if (data.status) {
-            shopStatus = data.status;
-            enforceSubscriptionLock();
+          if (data.status) shopStatus = data.status;
+          if (typeof data.expiryTs === "number") {
+            planExpiryTs = data.expiryTs;
+            localStorage.setItem("pos_plan_expiry_" + config.shopCode, String(planExpiryTs));
           }
+          if (data.planName) {
+            planName = data.planName;
+            localStorage.setItem("pos_plan_name_" + config.shopCode, planName);
+          }
+          enforceSubscriptionLock();
+
           if (Array.isArray(data.items)) {
             items = data.items.map(it => ({ ...it, stock: typeof it.stock === "number" ? it.stock : 10 }));
           }
@@ -541,6 +602,7 @@
         }
         updateSyncBadge(true);
       } catch (e) {
+        enforceSubscriptionLock();
         updateSyncBadge(false);
       }
     }
@@ -567,16 +629,68 @@
       return `${baseUrl}?${q.toString()}`;
     }
 
-    function saveCloudConfig() {
+    async function saveCloudConfig() {
       config.shopName = document.getElementById("cfgShopName").value.trim() || "Garud Billing";
       config.upiId = document.getElementById("cfgUpiId").value.trim() || "dukandar@upi";
       config.firebaseUrl = document.getElementById("cfgFirebaseUrl").value.trim() || DEFAULT_DB_URL;
-      config.shopCode = document.getElementById("cfgShopCode").value.trim() || DEFAULT_ROOM;
+      const newRoom = document.getElementById("cfgShopCode").value.trim() || DEFAULT_ROOM;
+      const isRoomChanged = newRoom !== config.shopCode;
+      config.shopCode = newRoom;
+
+      const selectedPlan = document.getElementById("cfgPlanDays").value;
+
       localStorage.setItem("pos_cloud_cfg", JSON.stringify(config));
       document.getElementById("headerShopName").innerText = config.shopName;
       document.getElementById("shareSyncLink").value = buildDirectLink();
-      syncFromCloud();
-      alert("Vendor Room Settings Save Ho Gayi!");
+
+      // Pehle naye room ka existing data fetch karein agar room badla hai
+      if (isRoomChanged) {
+        try {
+          const res = await fetch(getCloudEndpoint());
+          const existing = await res.json();
+          if (existing) {
+            items = Array.isArray(existing.items) ? existing.items : items;
+            bills = Array.isArray(existing.bills) ? existing.bills : [];
+            planExpiryTs = existing.expiryTs || 0;
+            shopStatus = existing.status || "active";
+          } else {
+            bills = [];
+            planExpiryTs = 0;
+            shopStatus = "active";
+          }
+        } catch (e) {}
+      }
+
+      // Subscription Plan Calculation
+      if (selectedPlan === "expire_now") {
+        shopStatus = "expired";
+        planExpiryTs = Date.now() - 1000;
+        planName = "Expired";
+      } else if (selectedPlan !== "keep") {
+        const days = parseInt(selectedPlan, 10);
+        shopStatus = "active";
+        planExpiryTs = Date.now() + days * 24 * 60 * 60 * 1000;
+        planName = `${days} Days Plan`;
+      }
+
+      await saveData(true);
+      updatePlanBadge();
+      updateCurrentExpiryLabel();
+      alert(`Vendor Room (${config.shopCode}) Save Ho Gaya!\nExpiry: ${planExpiryTs > 0 ? new Date(planExpiryTs).toLocaleDateString("en-IN") : "No Limit"}`);
+    }
+
+    function updateCurrentExpiryLabel() {
+      const lbl = document.getElementById("currentExpiryLabel");
+      if (!lbl) return;
+      if (planExpiryTs > 0) {
+        const dStr = new Date(planExpiryTs).toLocaleDateString("en-IN");
+        const isExp = Date.now() > planExpiryTs || shopStatus === "expired";
+        lbl.innerText = isExp ? `Expired (${dStr})` : `Valid till: ${dStr}`;
+        lbl.className = isExp ? "text-xs font-bold text-red-600" : "text-xs font-bold text-green-700";
+      } else {
+        lbl.innerText = "Active (No Expiry Set)";
+        lbl.className = "text-xs font-bold text-green-700";
+      }
     }
 
     function copyShareLink() {
@@ -605,7 +719,9 @@
         document.getElementById("cfgUpiId").value = config.upiId;
         document.getElementById("cfgFirebaseUrl").value = config.firebaseUrl;
         document.getElementById("cfgShopCode").value = config.shopCode;
+        document.getElementById("cfgPlanDays").value = "keep";
         document.getElementById("shareSyncLink").value = buildDirectLink();
+        updateCurrentExpiryLabel();
       }
     }
 
@@ -1227,6 +1343,7 @@
     // Initial Load & Auto Sync every 15 seconds
     document.getElementById("headerShopName").innerText = config.shopName;
     if (isDevParam) revealDevButton();
+    enforceSubscriptionLock();
     renderItemButtons();
     syncFromCloud();
     setInterval(syncFromCloud, 15000);
