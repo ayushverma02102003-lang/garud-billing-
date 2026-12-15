@@ -126,7 +126,7 @@
         <div class="grid grid-cols-3 gap-2 pt-1">
           <button onclick="saveBill('Cash')" class="bg-green-600 active:scale-95 text-white py-3 rounded-lg font-bold text-sm">💵 Cash</button>
           <button onclick="openPayQR()" class="bg-blue-600 active:scale-95 text-white py-3 rounded-lg font-bold text-sm">📱 Pay QR</button>
-          <button onclick="saveUdhaar()" class="bg-amber-600 active:scale-95 text-white py-3 rounded-lg font-bold text-sm">📒 Udhaar</button>
+          <button onclick="openUdhaarModal()" class="bg-amber-600 active:scale-95 text-white py-3 rounded-lg font-bold text-sm">📒 Udhaar</button>
         </div>
       </div>
     </div>
@@ -148,10 +148,15 @@
       </form>
     </div>
 
-    <div class="bg-white p-4 rounded-xl shadow">
-      <div class="mb-3">
-        <h3 class="font-bold text-base">Saman Ki List, Stock & QR</h3>
-        <p class="text-xs text-gray-500">Stock 0 hone par "Out of Stock" dikhega. "+/-" se stock kabhi bhi update karein.</p>
+    <div class="bg-white p-4 rounded-xl shadow space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-base">Saman Ki List, Stock & QR</h3>
+          <p class="text-xs text-gray-500">Stock 5 se kam hone par "Low Stock" aur 0 par "Out of Stock" dikhega.</p>
+        </div>
+        <input id="stockSearchBox" type="text" oninput="renderAllItems()"
+               placeholder="🔍 Saman khojein..."
+               class="border-2 border-gray-200 focus:border-green-600 rounded-lg px-3 py-1.5 text-sm outline-none sm:w-56" />
       </div>
       <div id="allItemsList" class="divide-y text-sm"></div>
     </div>
@@ -159,6 +164,19 @@
 
   <!-- ==================== 3. HISAB PAGE ==================== -->
   <section id="page-hisab" class="hidden max-w-4xl mx-auto p-3 sm:p-4 space-y-4">
+    <!-- Filter & Export Bar -->
+    <div class="bg-white p-3 rounded-xl shadow flex flex-wrap items-center justify-between gap-2">
+      <div class="flex gap-1.5 text-xs font-bold">
+        <button id="flt-all" onclick="setHisabFilter('all')" class="bg-green-700 text-white px-3 py-1.5 rounded-lg">All Time</button>
+        <button id="flt-today" onclick="setHisabFilter('today')" class="bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg">Aaj Ka</button>
+        <button id="flt-month" onclick="setHisabFilter('month')" class="bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg">Is Mahine</button>
+        <button id="flt-udhaar" onclick="setHisabFilter('udhaar')" class="bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-lg">Sirf Udhaar</button>
+      </div>
+      <button onclick="exportBillsCSV()" class="bg-gray-900 hover:bg-black text-white text-xs px-3 py-1.5 rounded-lg font-bold">
+        📥 Excel / CSV
+      </button>
+    </div>
+
     <div class="grid grid-cols-3 gap-2 sm:gap-3 text-center">
       <div class="bg-white p-3 rounded-xl shadow">
         <p class="text-[11px] sm:text-xs text-gray-500">Kul Bikri</p>
@@ -228,6 +246,30 @@
     </div>
   </section>
 
+  <!-- ==================== UDHAAR CUSTOMER MODAL ==================== -->
+  <div id="udhaarModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-30">
+    <form onsubmit="confirmUdhaarBill(event)" class="bg-white rounded-xl max-w-xs w-full p-4 space-y-3 shadow-lg">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-base text-amber-700">📒 Udhaar Khata Entry</h3>
+        <span id="udhaarModalAmt" class="font-extrabold text-green-700 text-base">₹0</span>
+      </div>
+      <div>
+        <label class="text-xs font-bold text-gray-700 block mb-1">Grahak Ka Naam *</label>
+        <input id="udhaarCustName" type="text" required placeholder="jaise: Ramesh Sharma"
+               class="w-full border-2 border-gray-200 focus:border-amber-500 rounded-lg p-2.5 text-sm outline-none" />
+      </div>
+      <div>
+        <label class="text-xs font-bold text-gray-700 block mb-1">Mobile Number (WhatsApp Reminder ke liye)</label>
+        <input id="udhaarCustPhone" type="tel" maxlength="10" pattern="[0-9]{10}" placeholder="10 digit number (optional)"
+               class="w-full border-2 border-gray-200 focus:border-amber-500 rounded-lg p-2.5 text-sm outline-none" />
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeModal('udhaarModal')" class="flex-1 border py-2.5 rounded-lg text-sm font-semibold">Band</button>
+        <button type="submit" class="flex-1 bg-amber-600 text-white py-2.5 rounded-lg font-bold text-sm">Udhaar Likhein ✓</button>
+      </div>
+    </form>
+  </div>
+
   <!-- ==================== GARUD HELP & CONTACT CHATBOT ==================== -->
   <button onclick="openHelpBot()"
           class="no-print fixed bottom-4 right-4 z-30 bg-gray-950 hover:bg-black text-white px-4 py-3 rounded-full shadow-xl flex items-center gap-2 text-xs sm:text-sm font-bold border border-amber-400">
@@ -252,13 +294,13 @@
       <div class="px-3 py-2 bg-white border-t flex gap-1.5 overflow-x-auto no-scrollbar text-xs">
         <button onclick="askBot('sync')" class="bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-full font-semibold shrink-0">🔄 Phone Sync</button>
         <button onclick="askBot('stock')" class="bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-full font-semibold shrink-0">📦 Stock & Out of Stock</button>
-        <button onclick="askBot('discount')" class="bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-full font-semibold shrink-0">🏷️ Discount</button>
+        <button onclick="askBot('udhaar')" class="bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-full font-semibold shrink-0">📒 Udhaar Reminder</button>
         <button onclick="askBot('contact')" class="bg-amber-100 text-amber-900 px-2.5 py-1.5 rounded-full font-bold shrink-0">📞 Garud Contact</button>
       </div>
 
       <div class="p-3 bg-white border-t space-y-2">
         <form onsubmit="sendBotInput(event)" class="flex gap-1.5">
-          <input id="botUserInput" type="text" placeholder="Apna sawal likhein (jaise: sync, stock, bill delete...)"
+          <input id="botUserInput" type="text" placeholder="Apna sawal likhein (jaise: sync, stock, udhaar...)"
                  class="flex-1 border rounded-lg px-3 py-2 text-xs sm:text-sm outline-none focus:border-green-600" />
           <button class="bg-green-600 text-white px-3.5 py-2 rounded-lg font-bold text-xs sm:text-sm">Send</button>
         </form>
@@ -380,6 +422,8 @@
     items = items.map(it => ({ ...it, stock: typeof it.stock === "number" ? it.stock : 10 }));
 
     let bills = JSON.parse(localStorage.getItem("simple_bills")) || [];
+    let shopStatus = "active";
+    let hisabFilter = "all";
     let cart = [];
     let pickedLoose = null;
     let stickerItem = null;
@@ -388,6 +432,26 @@
     let isScanning = false;
     let titleTapCount = 0;
     let titleTapTimer = null;
+
+    // --- SAAS SUBSCRIPTION LOCK SCREEN ---
+    function enforceSubscriptionLock() {
+      if (shopStatus === "expired" && !isDevParam) {
+        document.body.innerHTML = `
+          <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0f172a;color:#fff;font-family:sans-serif;">
+            <div style="font-size:48px;margin-bottom:10px;">🔒</div>
+            <h1 style="font-size:24px;font-weight:800;color:#fbbf24;margin-bottom:8px;">Plan Expired (${config.shopName})</h1>
+            <p style="font-size:14px;color:#cbd5e1;max-width:340px;line-height:1.5;margin-bottom:20px;">
+              Aapka <b>Garud Billing POS</b> subscription khatam ho gaya hai. Billing aur Live Sync dobara chalu karne ke liye plan renew karein.
+            </p>
+            <a href="https://wa.me/${GARUD_SUPPORT.whatsapp}?text=${encodeURIComponent(`Namaste Garud Support, mujhe apni shop "${config.shopName}" (Room: ${config.shopCode}) ka Billing Plan renew karwana hai.`)}"
+               style="background:#16a34a;color:#fff;padding:12px 24px;border-radius:10px;font-weight:bold;text-decoration:none;font-size:14px;">
+              💬 WhatsApp Par Renew Karein
+            </a>
+            <p style="margin-top:16px;font-size:12px;color:#94a3b8;">Direct Call Support: ${GARUD_SUPPORT.phone}</p>
+          </div>
+        `;
+      }
+    }
 
     // --- DEVELOPER SECTION ACCESS ---
     function revealDevButton() {
@@ -439,7 +503,13 @@
           const res = await fetch(endpoint, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ items, bills, updatedAt: Date.now() })
+            body: JSON.stringify({
+              shopName: config.shopName,
+              status: shopStatus,
+              items,
+              bills,
+              updatedAt: Date.now()
+            })
           });
           updateSyncBadge(res.ok);
         } catch (e) {
@@ -455,6 +525,10 @@
         if (!res.ok) throw new Error("Network error");
         const data = await res.json();
         if (data) {
+          if (data.status) {
+            shopStatus = data.status;
+            enforceSubscriptionLock();
+          }
           if (Array.isArray(data.items)) {
             items = data.items.map(it => ({ ...it, stock: typeof it.stock === "number" ? it.stock : 10 }));
           }
@@ -473,16 +547,16 @@
 
     function updateSyncBadge(online) {
       const el = document.getElementById("syncStatus");
+      if (!el) return;
       if (online) {
         el.innerText = `🟢 Live Sync ON (${config.shopCode})`;
         el.className = "text-[11px] text-yellow-200 font-bold truncate";
       } else {
-        el.innerText = "🔴 Sync Error (Internet check karein)";
+        el.innerText = "🔴 Offline / Sync Error (Data local safe hai)";
         el.className = "text-[11px] text-red-200 font-bold truncate";
       }
     }
 
-    // Vendor link hides DB URL so vendors only see their own room/shop params
     function buildDirectLink() {
       const baseUrl = window.location.origin + window.location.pathname;
       const q = new URLSearchParams({
@@ -683,20 +757,29 @@
     }
 
     // --- 3. BILLING, STOCK, DISCOUNT & ITEMS ---
+    function getStockBadge(stock, unitLabel) {
+      if (stock <= 0) {
+        return `<span class="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700">❌ Out of Stock</span>`;
+      }
+      if (stock <= 5) {
+        return `<span class="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">⚠️ Low Stock: ${stock} ${unitLabel}</span>`;
+      }
+      return `<span class="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-100 text-green-800">✅ Stock: ${stock} ${unitLabel}</span>`;
+    }
+
     function renderItemButtons() {
       const q = document.getElementById("searchBox").value.toLowerCase().trim();
       const filtered = items.filter(i => i.name.toLowerCase().includes(q));
       document.getElementById("itemButtons").innerHTML = filtered.map(i => {
-        const outOfStock = (i.stock || 0) <= 0;
+        const stock = i.stock || 0;
+        const outOfStock = stock <= 0;
         const unitLabel = i.type === "loose" ? "kg" : "nag";
         return `
           <button onclick="tapItem(${i.id})"
                   class="p-2.5 sm:p-3 border rounded-xl text-left transition active:scale-95 ${outOfStock ? "bg-red-50/70 border-red-200 opacity-75" : "hover:bg-green-50 hover:border-green-600"}">
             <p class="font-bold text-xs sm:text-sm truncate">${i.name}</p>
             <p class="text-green-700 font-extrabold text-xs sm:text-sm mt-0.5">₹${i.rate} ${i.type === "loose" ? "/kg" : ""}</p>
-            <span class="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded ${outOfStock ? "bg-red-100 text-red-700" : "bg-green-100 text-green-800"}">
-              ${outOfStock ? "❌ Out of Stock" : `✅ Stock: ${i.stock} ${unitLabel}`}
-            </span>
+            ${getStockBadge(stock, unitLabel)}
           </button>
         `;
       }).join("");
@@ -827,13 +910,27 @@
       document.getElementById("qrBox").classList.add("flex");
     }
 
-    function saveUdhaar() {
+    // --- UDHAAR MODAL FLOW ---
+    function openUdhaarModal() {
       if (!cart.length) return alert("Pehle saman dalein");
-      const name = prompt("Grahak ka naam likhein:");
-      if (name) saveBill("Udhaar", name);
+      const { net } = calcTotal();
+      document.getElementById("udhaarModalAmt").innerText = `₹${Math.round(net)}`;
+      document.getElementById("udhaarCustName").value = "";
+      document.getElementById("udhaarCustPhone").value = "";
+      document.getElementById("udhaarModal").classList.remove("hidden");
+      document.getElementById("udhaarModal").classList.add("flex");
     }
 
-    async function saveBill(modePay, customer = "Grahak") {
+    function confirmUdhaarBill(e) {
+      e.preventDefault();
+      const name = document.getElementById("udhaarCustName").value.trim();
+      const phone = document.getElementById("udhaarCustPhone").value.trim();
+      if (!name) return;
+      closeModal("udhaarModal");
+      saveBill("Udhaar", name, phone);
+    }
+
+    async function saveBill(modePay, customer = "Grahak", phone = "") {
       if (!cart.length) return alert("Pehle saman dalein");
       const { sub, discount, net } = calcTotal();
 
@@ -846,9 +943,11 @@
 
       const bill = {
         id: Date.now().toString().slice(-4),
+        ts: Date.now(),
         date: new Date().toLocaleDateString("en-IN"),
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         customer,
+        phone,
         mode: modePay,
         subTotal: sub,
         discount,
@@ -872,7 +971,7 @@
     function printBill(b) {
       document.getElementById("printArea").innerHTML = `
         <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:4px;">
-          <b>${config.shopName}</b><br/>Bill #${b.id} (${b.time})
+          <b>${config.shopName}</b><br/>Bill #${b.id} (${b.time})<br/>Grahak: ${b.customer}
         </div>
         <div style="margin:6px 0;">
           ${b.lines.map(x => `<div>${x.name} (${x.qty}${x.unit}) - ₹${x.amt}</div>`).join("")}
@@ -886,11 +985,18 @@
     }
 
     function sendWhatsApp(b) {
-      const discLine = b.discount > 0 ? `%0ASubtotal: ₹${Math.round(b.subTotal)}%0ADiscount: -₹${Math.round(b.discount)}` : "";
-      const txt = `*${config.shopName}*%0ABill #${b.id}%0A` +
-        b.lines.map(x => `- ${x.name} (${x.qty}${x.unit}): ₹${x.amt}`).join("%0A") +
-        `${discLine}%0A*Kul: ₹${b.amt}* (${b.mode})`;
-      window.open(`https://wa.me/?text=${txt}`, "_blank");
+      const discLine = b.discount > 0 ? `\nSubtotal: ₹${Math.round(b.subTotal)}\nDiscount: -₹${Math.round(b.discount)}` : "";
+      const msg = `*${config.shopName}*\nBill #${b.id} (${b.date})\nGrahak: ${b.customer}\n\n` +
+        b.lines.map(x => `- ${x.name} (${x.qty}${x.unit}): ₹${x.amt}`).join("\n") +
+        `${discLine}\n\n*Kul: ₹${b.amt}* (${b.mode})`;
+      const target = b.phone && b.phone.length === 10 ? `91${b.phone}` : "";
+      window.open(`https://wa.me/${target}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    function sendUdhaarReminder(b) {
+      const msg = `Namaste *${b.customer}*,\n*${config.shopName}* par aapka Bill #${b.id} (${b.date}) ka *₹${b.amt}* udhaar baki hai. Kripya jaldi jama karein. Dhanyawad!`;
+      const target = b.phone && b.phone.length === 10 ? `91${b.phone}` : "";
+      window.open(`https://wa.me/${target}?text=${encodeURIComponent(msg)}`, "_blank");
     }
 
     function addItem(e) {
@@ -920,17 +1026,17 @@
     }
 
     function renderAllItems() {
-      document.getElementById("allItemsList").innerHTML = items.map(i => {
-        const outOfStock = (i.stock || 0) <= 0;
+      const q = (document.getElementById("stockSearchBox")?.value || "").toLowerCase().trim();
+      const filtered = items.filter(i => i.name.toLowerCase().includes(q));
+      document.getElementById("allItemsList").innerHTML = filtered.map(i => {
+        const stock = i.stock || 0;
         const unitLabel = i.type === "loose" ? "kg" : "nag";
         return `
           <div class="py-3 flex flex-wrap justify-between items-center gap-2">
             <div>
               <p class="font-bold">${i.name}</p>
               <p class="text-xs text-gray-500">₹${i.rate} (${i.type === "loose" ? "Khula / Kg" : "Pack / Nag"})</p>
-              <span class="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded ${outOfStock ? "bg-red-100 text-red-700" : "bg-green-100 text-green-800"}">
-                ${outOfStock ? "❌ Out of Stock (0)" : `✅ In Stock: ${i.stock} ${unitLabel}`}
-              </span>
+              ${getStockBadge(stock, unitLabel)}
             </div>
             <div class="flex items-center gap-1.5">
               <button onclick="adjustStock(${i.id}, -1)" class="bg-gray-200 hover:bg-gray-300 px-2.5 py-1.5 rounded-lg font-bold text-xs">−</button>
@@ -942,7 +1048,7 @@
             </div>
           </div>
         `;
-      }).join("");
+      }).join("") || `<p class="text-gray-400 py-4 text-center">Koi saman nahi mila</p>`;
     }
 
     function deleteItem(id) {
@@ -952,26 +1058,87 @@
       renderAllItems();
     }
 
+    // --- HISAB FILTER & CSV EXPORT ---
+    function setHisabFilter(f) {
+      hisabFilter = f;
+      ["all", "today", "month", "udhaar"].forEach(k => {
+        const btn = document.getElementById("flt-" + k);
+        if (!btn) return;
+        btn.className = k === f
+          ? "bg-green-700 text-white px-3 py-1.5 rounded-lg"
+          : "bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg";
+      });
+      renderHisab();
+    }
+
+    function getFilteredBills() {
+      const todayStr = new Date().toLocaleDateString("en-IN");
+      const now = new Date();
+      const thisMonth = now.getMonth();
+      const thisYear = now.getFullYear();
+
+      return bills.map((b, idx) => ({ ...b, _origIdx: idx })).filter(b => {
+        if (hisabFilter === "today") return b.date === todayStr;
+        if (hisabFilter === "month") {
+          if (b.ts) {
+            const d = new Date(b.ts);
+            return d.getMonth() === thisMonth && d.getFullYear() === thisYear;
+          }
+          return true;
+        }
+        if (hisabFilter === "udhaar") return !b.paid;
+        return true;
+      });
+    }
+
     function renderHisab() {
-      const sale = bills.reduce((s, b) => s + b.amt, 0);
-      const udhaar = bills.filter(b => !b.paid).reduce((s, b) => s + b.amt, 0);
+      const list = getFilteredBills();
+      const sale = list.reduce((s, b) => s + b.amt, 0);
+      const udhaar = list.filter(b => !b.paid).reduce((s, b) => s + b.amt, 0);
       document.getElementById("totalSale").innerText = `₹${sale.toFixed(0)}`;
       document.getElementById("totalUdhaar").innerText = `₹${udhaar.toFixed(0)}`;
-      document.getElementById("totalBillsCount").innerText = bills.length;
+      document.getElementById("totalBillsCount").innerText = list.length;
 
-      document.getElementById("billsHistory").innerHTML = bills.map((b, i) => `
+      document.getElementById("billsHistory").innerHTML = list.map(b => `
         <div class="p-2.5 border rounded-lg flex flex-wrap justify-between items-center gap-2 bg-gray-50">
           <div class="min-w-0">
-            <b>#${b.id} • ${b.customer}</b>
-            <span class="text-xs text-gray-500">(${b.date || ""} ${b.time} • ${b.mode}${b.discount > 0 ? ` • Chhoot ₹${Math.round(b.discount)}` : ""})</span>
+            <b>#${b.id} • ${b.customer}</b> ${b.phone ? `<span class="text-xs text-blue-700 font-semibold">(${b.phone})</span>` : ""}
+            <div class="text-xs text-gray-500">${b.date || ""} ${b.time} • ${b.mode}${b.discount > 0 ? ` • Chhoot ₹${Math.round(b.discount)}` : ""}</div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <b>₹${b.amt}</b>
-            ${!b.paid ? `<button onclick="markPaid(${i})" class="bg-green-600 text-white text-xs px-2 py-1 rounded font-bold">Paise Mile</button>` : ""}
-            <button onclick="deleteBill(${i})" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs px-2 py-1 rounded font-bold">🗑️ Delete</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <b class="mr-1">₹${b.amt}</b>
+            ${!b.paid ? `<button onclick='sendUdhaarReminder(${JSON.stringify(b)})' class="bg-blue-600 text-white text-xs px-2 py-1 rounded font-bold">📲 Remind</button>` : ""}
+            ${!b.paid ? `<button onclick="markPaid(${b._origIdx})" class="bg-green-600 text-white text-xs px-2 py-1 rounded font-bold">Paise Mile</button>` : ""}
+            <button onclick="deleteBill(${b._origIdx})" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs px-2 py-1 rounded font-bold">🗑️</button>
           </div>
         </div>
-      `).join("") || `<p class="text-gray-400">Abhi koi bill nahi hai</p>`;
+      `).join("") || `<p class="text-gray-400">Is filter me koi bill nahi hai</p>`;
+    }
+
+    function exportBillsCSV() {
+      const list = getFilteredBills();
+      if (!list.length) return alert("Download karne ke liye koi bill nahi hai!");
+      const rows = [["Bill ID", "Date", "Time", "Customer", "Phone", "Mode", "Subtotal", "Discount", "Net Amount", "Status"]];
+      list.forEach(b => {
+        rows.push([
+          b.id,
+          b.date || "",
+          b.time || "",
+          `"${(b.customer || "").replace(/"/g, '""')}"`,
+          b.phone || "",
+          b.mode,
+          b.subTotal || b.amt,
+          b.discount || 0,
+          b.amt,
+          b.paid ? "Paid" : "Udhaar"
+        ]);
+      });
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${config.shopName.replace(/\s+/g, "_")}_Hisab.csv`;
+      a.click();
     }
 
     function markPaid(i) {
@@ -994,7 +1161,7 @@
     function openHelpBot() {
       const box = document.getElementById("botMessages");
       if (!box.innerHTML.trim()) {
-        appendBotMsg("bot", `Namaste! Main <b>Garud Billing Assistant</b> hoon. Setup, Stock, QR ya Sync me koi bhi madad chahiye toh neeche option chunein ya likhein.<br/><br/>📞 <b>Garud Support:</b> ${GARUD_SUPPORT.phone}`);
+        appendBotMsg("bot", `Namaste! Main <b>Garud Billing Assistant</b> hoon. Setup, Stock, QR ya Udhaar me koi bhi madad chahiye toh neeche option chunein ya likhein.<br/><br/>📞 <b>Garud Support:</b> ${GARUD_SUPPORT.phone}`);
       }
       document.getElementById("helpBotModal").classList.remove("hidden");
       document.getElementById("helpBotModal").classList.add("flex");
@@ -1015,13 +1182,13 @@
     function askBot(topic) {
       if (topic === "sync") {
         appendBotMsg("user", "Phone aur Laptop kaise sync honge?");
-        appendBotMsg("bot", `Aapka app default Room <b>${config.shopCode}</b> se connected hai. Phone me link khol kar ek baar refresh karein—jaise hi header me <b>🟢 Live Sync ON (${config.shopCode})</b> aaye, dono devices ka saman aur hisab live sync hone lagega.`);
+        appendBotMsg("bot", `Aapka app Room <b>${config.shopCode}</b> se connected hai. Ek hi vendor link dono devices me kholein—jaise hi header me <b>🟢 Live Sync ON (${config.shopCode})</b> aaye, dono devices ka saman aur hisab live sync hone lagega.`);
       } else if (topic === "stock") {
         appendBotMsg("user", "Stock aur Out of Stock kaise kaam karta hai?");
-        appendBotMsg("bot", `<b>Saman & Stock</b> tab se aap naya stock daal sakte hain ya <b>+ / −</b> se badha/ghata sakte hain. Stock <b>0</b> hone par item <b>Out of Stock</b> dikhta hai aur bill bante hi stock apne aap minus ho jata hai.`);
-      } else if (topic === "discount") {
-        appendBotMsg("user", "Bill me discount kaise dein?");
-        appendBotMsg("bot", `Bill section ke neeche <b>🏷️ Discount (Chhoot)</b> box me amount likhein aur <b>₹</b> ya <b>%</b> chunein. Final amount, print receipt aur WhatsApp bill teeno me discount automatically jud jayega.`);
+        appendBotMsg("bot", `<b>Saman & Stock</b> tab se aap naya stock daal sakte hain ya <b>+ / −</b> se badha/ghata sakte hain. Stock 5 se kam par <b>Low Stock</b> aur 0 par <b>Out of Stock</b> dikhta hai.`);
+      } else if (topic === "udhaar") {
+        appendBotMsg("user", "Udhaar aur WhatsApp Reminder kaise bhejein?");
+        appendBotMsg("bot", `Bill banate waqt <b>📒 Udhaar</b> dabayein, grahak ka naam aur mobile number dalein. Phir <b>Hisab</b> tab me <b>📲 Remind</b> dabakar seedha unke WhatsApp par reminder bhej sakte hain.`);
       } else {
         appendBotMsg("user", "Garud Contact Details");
         appendBotMsg("bot", `<b>${GARUD_SUPPORT.brand}</b><br/>📱 WhatsApp / Call: <b>${GARUD_SUPPORT.phone}</b><br/>Neeche diye gaye button se seedha baat karein.`);
@@ -1041,11 +1208,10 @@
         askBot("sync");
       } else if (lower.includes("stock") || lower.includes("out")) {
         askBot("stock");
-      } else if (lower.includes("discount") || lower.includes("chhoot")) {
-        askBot("discount");
+      } else if (lower.includes("udhaar") || lower.includes("remind")) {
+        askBot("udhaar");
       } else if (lower.includes("delete") || lower.includes("bill") || lower.includes("hisab")) {
-        appendBotMsg("user", q);
-        appendBotMsg("bot", `<b>Hisab</b> tab me jaakar kisi bhi bill ke saamne <b>🗑️ Delete</b> button dabayein—confirm karne ke baad bill delete ho jayega.`);
+        appendBotMsg("bot", `<b>Hisab</b> tab me jaakar kisi bhi bill ke saamne <b>🗑️</b> button dabayein—confirm karne ke baad bill delete ho jayega.`);
       } else if (lower.includes("contact") || lower.includes("call") || lower.includes("number") || lower.includes("whatsapp") || lower.includes("garud")) {
         askBot("contact");
       } else {
