@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Meri Dukan - Smart Billing & Live Sync</title>
+  <title>Garud Billing - Smart POS & Live Sync</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
@@ -28,9 +28,9 @@
   <header class="bg-green-700 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-20 shadow">
     <div>
       <h1 class="font-bold text-lg flex items-center gap-2">
-        <span>🛒</span> <span id="headerShopName">Meri Dukan</span>
+        <span>🛒</span> <span id="headerShopName">Garud Billing</span>
       </h1>
-      <p id="syncStatus" class="text-[11px] text-green-100">● Offline Mode (Isi device par save)</p>
+      <p id="syncStatus" class="text-[11px] text-yellow-200 font-bold">⏳ Connecting Live Sync...</p>
     </div>
     <div class="flex gap-1.5 text-xs sm:text-sm">
       <button onclick="showPage('bill')" class="bg-green-900 px-3 py-1.5 rounded-lg font-bold">Bill</button>
@@ -78,14 +78,27 @@
 
       <div class="border-t pt-3 space-y-2.5">
         <div class="flex justify-between text-base">
-          <span>Kul Saman:</span>
+          <span>Kul Saman (Subtotal):</span>
           <span id="subTotal" class="font-bold">₹0</span>
         </div>
 
-        <div class="flex justify-between items-center bg-yellow-50 p-2.5 rounded-lg border border-yellow-300">
-          <span class="font-semibold text-sm">Final Paise (Chhoot ke baad ₹):</span>
-          <input id="finalAmountInput" type="number" oninput="calcTotal()" placeholder="Same"
-                 class="w-24 border rounded px-2 py-1 text-right font-bold bg-white" />
+        <!-- DISCOUNT SECTION -->
+        <div class="bg-yellow-50 p-2.5 rounded-lg border border-yellow-300 space-y-2">
+          <div class="flex justify-between items-center gap-2">
+            <span class="font-semibold text-sm">🏷️ Discount (Chhoot):</span>
+            <div class="flex items-center gap-1">
+              <input id="discountInput" type="number" min="0" step="any" oninput="calcTotal()" placeholder="0"
+                     class="w-20 border rounded px-2 py-1 text-right font-bold bg-white" />
+              <select id="discountType" onchange="calcTotal()" class="border rounded px-2 py-1 font-bold bg-white text-sm">
+                <option value="rs">₹</option>
+                <option value="pct">%</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-between text-xs text-amber-800 font-semibold">
+            <span>Chhoot Mila:</span>
+            <span id="discountSaved">- ₹0</span>
+          </div>
         </div>
 
         <div class="flex justify-between text-xl font-extrabold text-green-700">
@@ -156,32 +169,38 @@
       <div>
         <h2 class="font-bold text-lg">☁️ Laptop + Phone Live Sync Setup</h2>
         <p class="text-xs text-gray-500 mt-1">
-          Ek hi Firebase Database URL aur Shop Code sabhi devices (Laptop + Phones) me dalne se sabka data ek hi jagah live dikhega.
+          Sabhi devices par ek hi Room Code dalne se data live sync hota hai. Direct link share karke bhi auto-connect kar sakte hain.
         </p>
       </div>
 
       <div class="space-y-3 text-sm">
         <div>
           <label class="font-bold text-gray-700 block mb-1">Dukan Ka Naam</label>
-          <input id="cfgShopName" type="text" placeholder="Meri Dukan" class="w-full border rounded-lg p-2.5" />
+          <input id="cfgShopName" type="text" placeholder="Garud Billing" class="w-full border rounded-lg p-2.5" />
         </div>
         <div>
           <label class="font-bold text-gray-700 block mb-1">UPI ID (Payment QR ke liye)</label>
           <input id="cfgUpiId" type="text" placeholder="dukandar@upi" class="w-full border rounded-lg p-2.5" />
         </div>
         <div>
-          <label class="font-bold text-gray-700 block mb-1">Firebase Realtime Database URL (Live Sync ke liye)</label>
-          <input id="cfgFirebaseUrl" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com"
+          <label class="font-bold text-gray-700 block mb-1">Firebase Realtime Database URL</label>
+          <input id="cfgFirebaseUrl" type="url" placeholder="https://garud-billing-sync-default-rtdb.firebaseio.com"
                  class="w-full border rounded-lg p-2.5 font-mono text-xs" />
         </div>
         <div>
-          <label class="font-bold text-gray-700 block mb-1">Shop Room Code (Sabhi devices me same likhein)</label>
-          <input id="cfgShopCode" type="text" placeholder="dukan101" class="w-full border rounded-lg p-2.5" />
+          <label class="font-bold text-gray-700 block mb-1">Shop Room Code</label>
+          <input id="cfgShopCode" type="text" placeholder="008" class="w-full border-lg border p-2.5" />
         </div>
 
         <button onclick="saveCloudConfig()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg">
           Save & Connect All Devices ✓
         </button>
+
+        <div class="bg-gray-50 p-3 rounded-lg border space-y-1.5">
+          <p class="text-xs font-bold text-gray-700">Direct Auto-Connect Link (Phone / Client ke liye):</p>
+          <input id="shareSyncLink" type="text" readonly class="w-full border rounded p-2 text-xs font-mono bg-white" />
+          <button onclick="copyShareLink()" class="bg-gray-900 text-white text-xs px-3 py-1.5 rounded font-bold">📋 Copy Direct Link</button>
+        </div>
       </div>
     </div>
   </section>
@@ -250,40 +269,26 @@
   <div id="printArea" class="hidden font-mono text-xs p-2"></div>
 
   <script>
-    // --- URL / QR AUTO-CONNECT LOGIC ---
+    // --- DEFAULT CLOUD CONFIG (PRE-CONNECTED) ---
+    const DEFAULT_DB_URL = "https://garud-billing-sync-default-rtdb.firebaseio.com";
+    const DEFAULT_ROOM = "008";
+
     const urlParams = new URLSearchParams(window.location.search);
     const paramRoom = (urlParams.get("room") || "").trim();
     const paramDb = (urlParams.get("db") || "").trim();
     const paramShop = (urlParams.get("shop") || "").trim();
     const paramUpi = (urlParams.get("upi") || "").trim();
 
-    let config = JSON.parse(localStorage.getItem("pos_cloud_cfg")) || {
-      shopName: "Meri Dukan",
-      upiId: "dukandar@upi",
-      firebaseUrl: "",
-      shopCode: "dukan101"
+    let savedCfg = JSON.parse(localStorage.getItem("pos_cloud_cfg")) || {};
+
+    let config = {
+      shopName: paramShop || savedCfg.shopName || "Garud Billing",
+      upiId: paramUpi || savedCfg.upiId || "dukandar@upi",
+      firebaseUrl: paramDb || savedCfg.firebaseUrl || DEFAULT_DB_URL,
+      shopCode: paramRoom || savedCfg.shopCode || DEFAULT_ROOM
     };
 
-    let autoConnectedFromLink = false;
-    if (paramRoom) {
-      config.shopCode = paramRoom;
-      autoConnectedFromLink = true;
-    }
-    if (paramDb) {
-      config.firebaseUrl = paramDb;
-      autoConnectedFromLink = true;
-    }
-    if (paramShop) {
-      config.shopName = paramShop;
-      autoConnectedFromLink = true;
-    }
-    if (paramUpi) {
-      config.upiId = paramUpi;
-      autoConnectedFromLink = true;
-    }
-    if (autoConnectedFromLink) {
-      localStorage.setItem("pos_cloud_cfg", JSON.stringify(config));
-    }
+    localStorage.setItem("pos_cloud_cfg", JSON.stringify(config));
 
     let items = JSON.parse(localStorage.getItem("simple_items")) || [
       { id: 101, name: "Face Wash", type: "pack", rate: 120 },
@@ -303,10 +308,9 @@
 
     // --- CLOUD SYNC (FIREBASE REST API) ---
     function getCloudEndpoint() {
-      if (!config.firebaseUrl) return null;
-      const cleanUrl = config.firebaseUrl.replace(/\/$/, "");
-      const code = (config.shopCode || "dukan101").trim();
-      return `${cleanUrl}/shops/${encodeURIComponent(code)}.json`;
+      const base = (config.firebaseUrl || DEFAULT_DB_URL).replace(/\/$/, "");
+      const code = (config.shopCode || DEFAULT_ROOM).trim();
+      return `${base}/shops/${encodeURIComponent(code)}.json`;
     }
 
     async function saveData(pushToCloud = true) {
@@ -316,12 +320,12 @@
       const endpoint = getCloudEndpoint();
       if (endpoint && pushToCloud) {
         try {
-          await fetch(endpoint, {
+          const res = await fetch(endpoint, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ items, bills, updatedAt: Date.now() })
           });
-          updateSyncBadge(true);
+          updateSyncBadge(res.ok);
         } catch (e) {
           updateSyncBadge(false);
         }
@@ -330,12 +334,9 @@
 
     async function syncFromCloud() {
       const endpoint = getCloudEndpoint();
-      if (!endpoint) {
-        updateSyncBadge(false);
-        return;
-      }
       try {
         const res = await fetch(endpoint);
+        if (!res.ok) throw new Error("Network error");
         const data = await res.json();
         if (data) {
           if (Array.isArray(data.items)) items = data.items;
@@ -354,10 +355,7 @@
 
     function updateSyncBadge(online) {
       const el = document.getElementById("syncStatus");
-      if (!config.firebaseUrl) {
-        el.innerText = "● Offline Mode (Multi-Device tab se jodein)";
-        el.className = "text-[11px] text-green-100";
-      } else if (online) {
+      if (online) {
         el.innerText = `🟢 Live Sync ON (${config.shopCode})`;
         el.className = "text-[11px] text-yellow-200 font-bold";
       } else {
@@ -366,15 +364,34 @@
       }
     }
 
+    function buildDirectLink() {
+      const baseUrl = window.location.origin + window.location.pathname;
+      const q = new URLSearchParams({
+        room: config.shopCode,
+        db: config.firebaseUrl,
+        shop: config.shopName,
+        upi: config.upiId
+      });
+      return `${baseUrl}?${q.toString()}`;
+    }
+
     function saveCloudConfig() {
-      config.shopName = document.getElementById("cfgShopName").value.trim() || "Meri Dukan";
+      config.shopName = document.getElementById("cfgShopName").value.trim() || "Garud Billing";
       config.upiId = document.getElementById("cfgUpiId").value.trim() || "dukandar@upi";
-      config.firebaseUrl = document.getElementById("cfgFirebaseUrl").value.trim();
-      config.shopCode = document.getElementById("cfgShopCode").value.trim() || "dukan101";
+      config.firebaseUrl = document.getElementById("cfgFirebaseUrl").value.trim() || DEFAULT_DB_URL;
+      config.shopCode = document.getElementById("cfgShopCode").value.trim() || DEFAULT_ROOM;
       localStorage.setItem("pos_cloud_cfg", JSON.stringify(config));
       document.getElementById("headerShopName").innerText = config.shopName;
+      document.getElementById("shareSyncLink").value = buildDirectLink();
       syncFromCloud();
-      alert("Settings Save Ho Gayi! Ab sabhi devices par same details dalein.");
+      alert("Settings Save Ho Gayi! Live Sync active hai.");
+    }
+
+    function copyShareLink() {
+      const inp = document.getElementById("shareSyncLink");
+      inp.select();
+      navigator.clipboard?.writeText(inp.value);
+      alert("Direct Link Copy Ho Gaya! Ab kisi bhi phone par bhej kar open karein.");
     }
 
     function showPage(p) {
@@ -388,10 +405,11 @@
         document.getElementById("cfgUpiId").value = config.upiId;
         document.getElementById("cfgFirebaseUrl").value = config.firebaseUrl;
         document.getElementById("cfgShopCode").value = config.shopCode;
+        document.getElementById("shareSyncLink").value = buildDirectLink();
       }
     }
 
-    // --- 1. CAMERA QR SCANNER (FIXED) ---
+    // --- 1. CAMERA QR SCANNER ---
     function toggleScanner() {
       if (isScanning) {
         stopScanner();
@@ -427,7 +445,6 @@
       const code = rawText.trim();
       const parts = code.split(":");
 
-      // Format 1: LOOSE:<id>:<grams>:<encodedName>:<rate>
       if (parts[0] === "LOOSE") {
         const [, idStr, gramsStr, encName, rateStr] = parts;
         const grams = parseFloat(gramsStr);
@@ -450,7 +467,6 @@
         }
       }
 
-      // Format 2: ITEM:<id>:<encodedName>:<rate>
       if (parts[0] === "ITEM") {
         const [, idStr, encName, rateStr] = parts;
         const found = items.find(x => String(x.id) === String(idStr));
@@ -474,7 +490,7 @@
       alert("Ye QR code is dukan ke sticker ka nahi hai!");
     }
 
-    // --- 2. QR STICKER GENERATOR (SELF-CONTAINED) ---
+    // --- 2. QR STICKER GENERATOR ---
     function openItemSticker(id) {
       stickerItem = items.find(x => String(x.id) === String(id));
       if (!stickerItem) return;
@@ -536,7 +552,7 @@
       window.print();
     }
 
-    // --- 3. BILLING & ITEMS ---
+    // --- 3. BILLING, DISCOUNT & ITEMS ---
     function renderItemButtons() {
       const q = document.getElementById("searchBox").value.toLowerCase().trim();
       const filtered = items.filter(i => i.name.toLowerCase().includes(q));
@@ -625,16 +641,25 @@
 
     function calcTotal() {
       const sub = cart.reduce((s, c) => s + c.amt, 0);
-      const custom = parseFloat(document.getElementById("finalAmountInput").value);
-      const net = (!isNaN(custom) && custom > 0) ? custom : sub;
+      const discVal = parseFloat(document.getElementById("discountInput").value) || 0;
+      const discType = document.getElementById("discountType").value;
+
+      let discount = 0;
+      if (discVal > 0 && sub > 0) {
+        discount = discType === "pct" ? (sub * discVal) / 100 : discVal;
+        if (discount > sub) discount = sub;
+      }
+
+      const net = Math.max(0, sub - discount);
       document.getElementById("subTotal").innerText = `₹${sub.toFixed(0)}`;
+      document.getElementById("discountSaved").innerText = `- ₹${discount.toFixed(0)}`;
       document.getElementById("netTotal").innerText = `₹${net.toFixed(0)}`;
-      return { sub, net };
+      return { sub: +sub.toFixed(2), discount: +discount.toFixed(2), net: +net.toFixed(2) };
     }
 
     function clearBill() {
       cart = [];
-      document.getElementById("finalAmountInput").value = "";
+      document.getElementById("discountInput").value = "";
       renderBill();
     }
 
@@ -643,11 +668,11 @@
       if (net <= 0) return alert("Pehle saman dalein");
       document.getElementById("qrCodeImg").innerHTML = "";
       new QRCode(document.getElementById("qrCodeImg"), {
-        text: `upi://pay?pa=${config.upiId}&pn=${encodeURIComponent(config.shopName)}&am=${net}&cu=INR`,
+        text: `upi://pay?pa=${config.upiId}&pn=${encodeURIComponent(config.shopName)}&am=${net.toFixed(0)}&cu=INR`,
         width: 170,
         height: 170
       });
-      document.getElementById("qrAmt").innerText = `₹${net}`;
+      document.getElementById("qrAmt").innerText = `₹${net.toFixed(0)}`;
       document.getElementById("qrBox").classList.remove("hidden");
       document.getElementById("qrBox").classList.add("flex");
     }
@@ -660,21 +685,23 @@
 
     async function saveBill(modePay, customer = "Grahak") {
       if (!cart.length) return alert("Pehle saman dalein");
-      const { net } = calcTotal();
+      const { sub, discount, net } = calcTotal();
       const bill = {
         id: Date.now().toString().slice(-4),
         date: new Date().toLocaleDateString("en-IN"),
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         customer,
         mode: modePay,
-        amt: net,
+        subTotal: sub,
+        discount,
+        amt: Math.round(net),
         lines: [...cart],
         paid: modePay !== "Udhaar"
       };
       bills.unshift(bill);
       await saveData(true);
 
-      if (confirm(`Bill ₹${net} (${modePay}) save ho gaya!\n\nOK = Print karein\nCancel = WhatsApp par bhejein`)) {
+      if (confirm(`Bill ₹${bill.amt} (${modePay}) save ho gaya!\n\nOK = Print karein\nCancel = WhatsApp par bhejein`)) {
         printBill(bill);
       } else {
         sendWhatsApp(bill);
@@ -683,7 +710,6 @@
     }
 
     function printBill(b) {
-      document.getElementById("receiptPrint")?.remove();
       document.getElementById("printArea").innerHTML = `
         <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:4px;">
           <b>${config.shopName}</b><br/>Bill #${b.id} (${b.time})
@@ -692,6 +718,7 @@
           ${b.lines.map(x => `<div>${x.name} (${x.qty}${x.unit}) - ₹${x.amt}</div>`).join("")}
         </div>
         <div style="border-top:1px dashed #000;padding-top:4px;">
+          ${b.discount > 0 ? `Subtotal: ₹${Math.round(b.subTotal)}<br/>Discount: -₹${Math.round(b.discount)}<br/>` : ""}
           <b>Kul: ₹${b.amt}</b> (${b.mode})<br/>Dhanyawad!
         </div>
       `;
@@ -699,9 +726,10 @@
     }
 
     function sendWhatsApp(b) {
+      const discLine = b.discount > 0 ? `%0ASubtotal: ₹${Math.round(b.subTotal)}%0ADiscount: -₹${Math.round(b.discount)}` : "";
       const txt = `*${config.shopName}*%0ABill #${b.id}%0A` +
         b.lines.map(x => `- ${x.name} (${x.qty}${x.unit}): ₹${x.amt}`).join("%0A") +
-        `%0A*Kul: ₹${b.amt}* (${b.mode})`;
+        `${discLine}%0A*Kul: ₹${b.amt}* (${b.mode})`;
       window.open(`https://wa.me/?text=${txt}`, "_blank");
     }
 
@@ -753,7 +781,8 @@
       document.getElementById("billsHistory").innerHTML = bills.map((b, i) => `
         <div class="p-2.5 border rounded-lg flex justify-between items-center bg-gray-50">
           <div>
-            <b>#${b.id} • ${b.customer}</b> <span class="text-xs text-gray-500">(${b.date || ""} ${b.time} • ${b.mode})</span>
+            <b>#${b.id} • ${b.customer}</b>
+            <span class="text-xs text-gray-500">(${b.date || ""} ${b.time} • ${b.mode}${b.discount > 0 ? ` • Chhoot ₹${Math.round(b.discount)}` : ""})</span>
           </div>
           <div class="flex items-center gap-2">
             <b>₹${b.amt}</b>
@@ -777,7 +806,6 @@
 
     // Initial Load & Auto Sync every 15 seconds
     document.getElementById("headerShopName").innerText = config.shopName;
-    updateSyncBadge(false);
     renderItemButtons();
     syncFromCloud();
     setInterval(syncFromCloud, 15000);
