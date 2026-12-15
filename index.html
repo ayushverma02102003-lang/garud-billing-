@@ -250,12 +250,40 @@
   <div id="printArea" class="hidden font-mono text-xs p-2"></div>
 
   <script>
+    // --- URL / QR AUTO-CONNECT LOGIC ---
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramRoom = (urlParams.get("room") || "").trim();
+    const paramDb = (urlParams.get("db") || "").trim();
+    const paramShop = (urlParams.get("shop") || "").trim();
+    const paramUpi = (urlParams.get("upi") || "").trim();
+
     let config = JSON.parse(localStorage.getItem("pos_cloud_cfg")) || {
       shopName: "Meri Dukan",
       upiId: "dukandar@upi",
       firebaseUrl: "",
       shopCode: "dukan101"
     };
+
+    let autoConnectedFromLink = false;
+    if (paramRoom) {
+      config.shopCode = paramRoom;
+      autoConnectedFromLink = true;
+    }
+    if (paramDb) {
+      config.firebaseUrl = paramDb;
+      autoConnectedFromLink = true;
+    }
+    if (paramShop) {
+      config.shopName = paramShop;
+      autoConnectedFromLink = true;
+    }
+    if (paramUpi) {
+      config.upiId = paramUpi;
+      autoConnectedFromLink = true;
+    }
+    if (autoConnectedFromLink) {
+      localStorage.setItem("pos_cloud_cfg", JSON.stringify(config));
+    }
 
     let items = JSON.parse(localStorage.getItem("simple_items")) || [
       { id: 101, name: "Face Wash", type: "pack", rate: 120 },
@@ -302,7 +330,10 @@
 
     async function syncFromCloud() {
       const endpoint = getCloudEndpoint();
-      if (!endpoint) return;
+      if (!endpoint) {
+        updateSyncBadge(false);
+        return;
+      }
       try {
         const res = await fetch(endpoint);
         const data = await res.json();
@@ -746,6 +777,7 @@
 
     // Initial Load & Auto Sync every 15 seconds
     document.getElementById("headerShopName").innerText = config.shopName;
+    updateSyncBadge(false);
     renderItemButtons();
     syncFromCloud();
     setInterval(syncFromCloud, 15000);
